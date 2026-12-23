@@ -4,6 +4,19 @@ pipeline {
 
     stages {
 
+        stage('Application CI/CD') {
+            when {
+                beforeAgent true
+                anyOf {
+                    changeset "app.py"
+                    changeset "Dockerfile"
+                    changeset "requirements.txt"
+                    changeset "Jenkinsfile"
+                }
+            }
+
+    stages {
+
         stage('Checkout') {
             steps {
                 checkout scm
