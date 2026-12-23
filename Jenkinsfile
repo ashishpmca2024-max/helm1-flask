@@ -1,12 +1,6 @@
-
+```groovy
 pipeline {
     agent any
-
-    environment {
-        GHCR_REGISTRY = 'ghcr.io'
-        IMAGE_NAME = 'ashishpmca2024-max/helm1-flask'
-        GIT_BRANCH = 'main'
-    }
 
     stages {
 
@@ -20,7 +14,6 @@ pipeline {
             steps {
                 sh '''
                     python3 -m venv .venv
-                    .venv/bin/python -m pip install --upgrade pip
                     .venv/bin/pip install -r requirements.txt
                 '''
             }
@@ -36,18 +29,9 @@ pipeline {
 
         stage('Build Docker Image') {
             steps {
-                script {
-                    def commit = sh(
-                        script: 'git rev-parse --short=7 HEAD',
-                        returnStdout: true
-                    ).trim()
-
-                    env.IMAGE_TAG = "${env.BUILD_NUMBER}-${commit}"
-                }
-
                 sh '''
                     docker build \
-                      -t ${GHCR_REGISTRY}/${IMAGE_NAME}:${IMAGE_TAG} \
+                      -t ghcr.io/ashishpmca2024-max/helm1-flask:$BUILD_NUMBER \
                       .
                 '''
             }
@@ -69,7 +53,7 @@ pipeline {
                           -u "$GHCR_USER" --password-stdin
 
                         docker push \
-                          ${GHCR_REGISTRY}/${IMAGE_NAME}:${IMAGE_TAG}
+                          ghcr.io/ashishpmca2024-max/helm1-flask:$BUILD_NUMBER
 
                         docker logout ghcr.io
                     '''
@@ -80,8 +64,7 @@ pipeline {
         stage('Update Helm Image Tag') {
             steps {
                 sh '''
-                    python3 scripts/update_image_tag.py \
-                      "${IMAGE_TAG}"
+                    python3 scripts/update_image_tag.py "$BUILD_NUMBER"
 
                     git diff -- mychart/values.yaml
                 '''
@@ -106,10 +89,10 @@ pipeline {
                         git add mychart/values.yaml
 
                         if ! git diff --cached --quiet; then
-                            git commit -m "Update Flask image to ${IMAGE_TAG}"
+                            git commit -m "Update Flask image to $BUILD_NUMBER"
                         fi
 
-                        cat > "$WORKSPACE/git-askpass.sh" <<'EOF'
+                        cat > git-askpass.sh <<'EOF'
 #!/bin/sh
 case "$1" in
     *Username*) printf '%s\\n' "$GIT_USER" ;;
@@ -117,11 +100,11 @@ case "$1" in
 esac
 EOF
 
-                        chmod 700 "$WORKSPACE/git-askpass.sh"
+                        chmod 700 git-askpass.sh
 
-                        trap 'rm -f "$WORKSPACE/git-askpass.sh"' EXIT
+                        trap 'rm -f git-askpass.sh' EXIT
 
-                        GIT_ASKPASS="$WORKSPACE/git-askpass.sh" \
+                        GIT_ASKPASS="$PWD/git-askpass.sh" \
                         GIT_TERMINAL_PROMPT=0 \
                         git push origin HEAD:main
                     '''
@@ -140,3 +123,4 @@ EOF
         }
     }
 }
+```
