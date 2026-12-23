@@ -19,7 +19,9 @@ pipeline {
         stage('Install Dependencies') {
             steps {
                 sh '''
-                    python3 -m pip install -r requirements.txt
+                    python3 -m venv .venv
+                    .venv/bin/python -m pip install --upgrade pip
+                    .venv/bin/pip install -r requirements.txt
                 '''
             }
         }
@@ -27,7 +29,7 @@ pipeline {
         stage('Unit Tests') {
             steps {
                 sh '''
-                    python3 -m pytest tests/ -v
+                    .venv/bin/python -m pytest tests/ -v
                 '''
             }
         }
@@ -35,7 +37,12 @@ pipeline {
         stage('Build Docker Image') {
             steps {
                 script {
-                    env.IMAGE_TAG = "${BUILD_NUMBER}-${GIT_COMMIT.take(7)}"
+                    def commit = sh(
+                        script: 'git rev-parse --short=7 HEAD',
+                        returnStdout: true
+                    ).trim()
+
+                    env.IMAGE_TAG = "${env.BUILD_NUMBER}-${commit}"
                 }
 
                 sh '''
@@ -56,10 +63,13 @@ pipeline {
                     )
                 ]) {
                     sh '''
+                        set +x
+
                         echo "$GHCR_TOKEN" | docker login ghcr.io \
                           -u "$GHCR_USER" --password-stdin
 
-                        docker push ${GHCR_REGISTRY}/${IMAGE_NAME}:${IMAGE_TAG}
+                        docker push \
+                          ${GHCR_REGISTRY}/${IMAGE_NAME}:${IMAGE_TAG}
 
                         docker logout ghcr.io
                     '''
@@ -71,7 +81,9 @@ pipeline {
             steps {
                 sh '''
                     python3 scripts/update_image_tag.py \
-                      ${IMAGE_TAG}
+                      "${IMAGE_TAG}"
+
+                    git diff -- mychart/values.yaml
                 '''
             }
         }
@@ -86,14 +98,32 @@ pipeline {
                     )
                 ]) {
                     sh '''
+                        set +x
+
                         git config user.name "Jenkins CI"
                         git config user.email "jenkins@example.com"
 
                         git add mychart/values.yaml
 
-                        git commit -m "Update Flask image to ${IMAGE_TAG}" || true
+                        if ! git diff --cached --quiet; then
+                            git commit -m "Update Flask image to ${IMAGE_TAG}"
+                        fi
 
-                        git push https://${GIT_USER}:${GIT_TOKEN}@github.com/YOUR_GITHUB_USERNAME/YOUR_REPOSITORY.git HEAD:${GIT_BRANCH}
+                        cat > "$WORKSPACE/git-askpass.sh" <<'EOF'
+#!/bin/sh
+case "$1" in
+    *Username*) printf '%s\\n' "$GIT_USER" ;;
+    *Password*) printf '%s\\n' "$GIT_TOKEN" ;;
+esac
+EOF
+
+                        chmod 700 "$WORKSPACE/git-askpass.sh"
+
+                        trap 'rm -f "$WORKSPACE/git-askpass.sh"' EXIT
+
+                        GIT_ASKPASS="$WORKSPACE/git-askpass.sh" \
+                        GIT_TERMINAL_PROMPT=0 \
+                        git push origin HEAD:main
                     '''
                 }
             }
