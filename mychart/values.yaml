@@ -4,7 +4,7 @@ replicaCount: 2
 image:
   repository: ghcr.io/ashishpmca2024-max/helm1-flask
   pullPolicy: IfNotPresent
-  tag: "initial"
+  tag: "4-49dde2d"
 
 imagePullSecrets:
   - name: ghcr-secret
