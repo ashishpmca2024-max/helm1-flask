@@ -10,7 +10,7 @@ spec:
   project: default
 
   source:
-    repoURL: https://github.com/YOUR_GITHUB_USERNAME/YOUR_REPOSITORY.git
+    repoURL: https://github.com/ashishpmca2024-max/helm1-flask.git
     targetRevision: main
     path: mychart
 
