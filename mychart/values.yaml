@@ -1,5 +1,5 @@
 
-replicaCount: 3
+replicaCount: 5
 
 image:
   repository: ghcr.io/ashishpmca2024-max/helm1-flask
