@@ -1,0 +1,78 @@
+
+apiVersion: v1
+kind: ConfigMap
+
+metadata:
+  name: argocd-cm
+  namespace: argocd
+  labels:
+    app.kubernetes.io/name: argocd-cm
+    app.kubernetes.io/part-of: argocd
+
+data:
+
+  # --------------------------------
+  # 1. Git Repository Reconciliation
+  # --------------------------------
+
+  # Check Git for changes every 30 seconds
+  timeout.reconciliation: "30s"
+
+  # No random delay
+  timeout.reconciliation.jitter: "0s"
+
+  # Application data and manifest cache refresh
+  timeout.hard.reconciliation: "0s"
+
+  # --------------------------------
+  # 2. Application Configuration
+  # --------------------------------
+
+  # Resource tracking label
+  application.instanceLabelKey: argocd.argoproj.io/instance
+
+  # Allow exec through Argo CD UI (disabled by default)
+  exec.enabled: "false"
+
+  # --------------------------------
+  # 3. Helm Configuration
+  # --------------------------------
+
+  # Helm is used as a manifest renderer.
+  # Helm release name can be configured
+  # in the Application spec.
+
+  # --------------------------------
+  # 4. Resource Customization
+  # --------------------------------
+
+  # Example: Ignore changes to Deployment
+  # managed by the Kubernetes controller
+  resource.customizations.ignoreDifferences.apps_Deployment: |
+    managedFieldsManagers:
+      - kube-controller-manager
+
+  # --------------------------------
+  # 5. Resource Health Customization
+  # --------------------------------
+
+  # Example: Custom health check for a
+  # Kubernetes resource can be configured here.
+  # Do not add unnecessary overrides.
+
+  # --------------------------------
+  # 6. Repository Behavior
+  # --------------------------------
+
+  # Enable or disable repository-related
+  # behavior through supported Argo CD settings.
+  # Credentials should be stored in Secrets,
+  # not in this ConfigMap.
+
+  # --------------------------------
+  # 7. Notifications
+  # --------------------------------
+
+  # Notification services and subscriptions
+  # are configured separately using
+  # argocd-notifications-cm and Secrets.
