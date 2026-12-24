@@ -14,7 +14,7 @@ pipeline {
                     changeset "Jenkinsfile"
                 }
             }
-
+        }
 
         stage('Checkout') {
             steps {
