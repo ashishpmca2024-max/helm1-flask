@@ -12,6 +12,7 @@ pipeline {
                     changeset "Dockerfile"
                     changeset "requirements.txt"
                     changeset "Jenkinsfile"
+                    changeset "secret"
                 }
             }
         }
