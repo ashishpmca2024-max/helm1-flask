@@ -15,7 +15,6 @@ pipeline {
                 }
             }
 
-    stages {
 
         stage('Checkout') {
             steps {
@@ -135,4 +134,5 @@ EOF
             echo 'CI failed. Check Jenkins console output.'
         }
     }
+}
 }
